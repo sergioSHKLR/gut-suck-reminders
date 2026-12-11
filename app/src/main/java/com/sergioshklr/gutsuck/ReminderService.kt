@@ -1,0 +1,84 @@
+package com.sergioshklr.gutsuck
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.Service
+import android.content.Intent
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.speech.tts.TextToSpeech
+import androidx.core.app.NotificationCompat
+import java.util.Locale
+
+class ReminderService : Service(), TextToSpeech.OnInitListener {
+
+    private lateinit var tts: TextToSpeech
+    private val handler = Handler(Looper.getMainLooper())
+    private val intervalMs = 45_000L
+    private var running = false
+
+    private val reminderRunnable = object : Runnable {
+        override fun run() {
+            if (running) {
+                tts.speak("Suck it in", TextToSpeech.QUEUE_FLUSH, null, null)
+                handler.postDelayed(this, intervalMs)
+            }
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        tts = TextToSpeech(this, this)
+        createNotificationChannel()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        startForeground(1, buildNotification())
+        running = true
+        handler.post(reminderRunnable)
+        return START_STICKY
+    }
+
+    override fun onDestroy() {
+        running = false
+        handler.removeCallbacks(reminderRunnable)
+        tts.stop()
+        tts.shutdown()
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onInit(status: Int) {
+        if (status == TextToSpeech.SUCCESS) {
+            tts.language = Locale.US
+        }
+    }
+
+    private fun buildNotification(): Notification {
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle("Gut reminders active")
+            .setContentText("Suck it in while walking/jogging")
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setOngoing(true)
+            .build()
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                "Reminders",
+                NotificationManager.IMPORTANCE_LOW
+            )
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
+    }
+
+    companion object {
+        private const val CHANNEL_ID = "gut_reminders"
+    }
+}
