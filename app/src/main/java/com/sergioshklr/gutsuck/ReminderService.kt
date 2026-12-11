@@ -17,13 +17,17 @@ class ReminderService : Service(), TextToSpeech.OnInitListener {
 
     private lateinit var tts: TextToSpeech
     private val handler = Handler(Looper.getMainLooper())
-    private val intervalMs = 45_000L
+    private var intervalMs = 45_000L
+    private var announcements = listOf("Suck it in")
+    private var index = 0
     private var running = false
 
     private val reminderRunnable = object : Runnable {
         override fun run() {
-            if (running) {
-                tts.speak("Suck it in", TextToSpeech.QUEUE_FLUSH, null, null)
+            if (running && announcements.isNotEmpty()) {
+                val msg = announcements[index % announcements.size]
+                tts.speak(msg, TextToSpeech.QUEUE_FLUSH, null, null)
+                index++
                 handler.postDelayed(this, intervalMs)
             }
         }
@@ -36,8 +40,18 @@ class ReminderService : Service(), TextToSpeech.OnInitListener {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        intent?.getStringExtra("announcements")?.let {
+            announcements = it.lines().map { line -> line.trim() }.filter { it.isNotEmpty() }
+            if (announcements.isEmpty()) announcements = listOf("Suck it in")
+        }
+        intent?.getIntExtra("interval", 45)?.let {
+            intervalMs = (it * 1000L).coerceAtLeast(5_000L)
+        }
+
         startForeground(1, buildNotification())
         running = true
+        index = 0
+        handler.removeCallbacks(reminderRunnable)
         handler.post(reminderRunnable)
         return START_STICKY
     }
@@ -61,7 +75,7 @@ class ReminderService : Service(), TextToSpeech.OnInitListener {
     private fun buildNotification(): Notification {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Gut reminders active")
-            .setContentText("Suck it in while walking/jogging")
+            .setContentText("Speaking every ${intervalMs / 1000}s")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setOngoing(true)
             .build()
@@ -69,11 +83,7 @@ class ReminderService : Service(), TextToSpeech.OnInitListener {
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                "Reminders",
-                NotificationManager.IMPORTANCE_LOW
-            )
+            val channel = NotificationChannel(CHANNEL_ID, "Reminders", NotificationManager.IMPORTANCE_LOW)
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
     }
