@@ -11,7 +11,7 @@ class ActivityTransitionReceiver : BroadcastReceiver() {
         if (ActivityTransitionResult.hasResult(intent)) {
             val result = ActivityTransitionResult.extractResult(intent) ?: return
             val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
-            val announcements = prefs.getString("announcements", "Suck it in\nTighten your core") ?: "Suck it in"
+            val announcements = prefs.getString("announcements", "Gut in\nBack straight\nHead back") ?: "Gut in"
             val interval = prefs.getInt("interval", 45)
             val chimeUri = prefs.getString("chime_uri", null)
 

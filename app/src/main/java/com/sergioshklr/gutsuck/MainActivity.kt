@@ -64,7 +64,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         tvStatus = findViewById(R.id.tvStatus)
         tvChime = findViewById(R.id.tvChime)
 
-        etAnnouncements.setText(prefs.getString("announcements", "Suck it in\nTighten your core"))
+        etAnnouncements.setText(prefs.getString("announcements", "Gut in\nBack straight\nHead back"))
         etInterval.setText(prefs.getInt("interval", 45).toString())
         chimeUri = prefs.getString("chime_uri", null)
         tvChime.text = if (chimeUri != null) "Custom chime selected" else "Using TTS"
@@ -102,9 +102,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val lineNum = (testIndex % lines.size) + 1
         testIndex++
 
-        tvStatus.text = "Playing line $lineNum/$ {lines.size}: $text"
+        tvStatus.text = "Playing line $lineNum/${lines.size}: $text"
 
-        // Always speak the TTS line on Test so cycling is audible
         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, null)
     }
 

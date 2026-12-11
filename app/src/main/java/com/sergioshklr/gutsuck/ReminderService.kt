@@ -20,7 +20,7 @@ class ReminderService : Service(), TextToSpeech.OnInitListener {
     private lateinit var tts: TextToSpeech
     private val handler = Handler(Looper.getMainLooper())
     private var intervalMs = 45_000L
-    private var announcements = listOf("Suck it in")
+    private var announcements = listOf("Gut in", "Back straight", "Head back")
     private var index = 0
     private var running = false
     private var chimeUri: String? = null
@@ -63,7 +63,7 @@ class ReminderService : Service(), TextToSpeech.OnInitListener {
             announcements = raw.split("\n", "\r\n", "\r")
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
-            if (announcements.isEmpty()) announcements = listOf("Suck it in")
+            if (announcements.isEmpty()) announcements = listOf("Gut in", "Back straight", "Head back")
         }
         intent?.getIntExtra("interval", 45)?.let {
             intervalMs = (it * 1000L).coerceAtLeast(5_000L)
