@@ -35,6 +35,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var monitoring = false
     private var tts: TextToSpeech? = null
     private var chimeUri: String? = null
+    private var testIndex = 0
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -47,7 +48,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             chimeUri = it.toString()
             prefs.edit().putString("chime_uri", chimeUri).apply()
             tvChime.text = "Custom chime selected"
-            // Take persistable permission
             contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
     }
@@ -85,7 +85,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun testPlay() {
-        val text = etAnnouncements.text.toString().lines().firstOrNull { it.isNotBlank() } ?: "Suck it in"
+        val lines = etAnnouncements.text.toString().lines().map { it.trim() }.filter { it.isNotEmpty() }
+        if (lines.isEmpty()) return
+
+        val text = lines[testIndex % lines.size]
+        testIndex++
+
         if (chimeUri != null) {
             try {
                 MediaPlayer.create(this, Uri.parse(chimeUri)).apply {
