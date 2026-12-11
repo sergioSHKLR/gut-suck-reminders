@@ -2,38 +2,45 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
     android:padding="16dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:paddingTop="8dp">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Announcements (one per line)"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:textSize="16sp" />
 
         <EditText
             android:id="@+id/etAnnouncements"
             android:layout_width="match_parent"
             android:layout_height="120dp"
+            android:layout_marginTop="8dp"
             android:gravity="top"
             android:hint="Suck it in\nTighten your core\nStand tall"
-            android:inputType="textMultiLine" />
+            android:inputType="textMultiLine"
+            android:background="@android:drawable/edit_text" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="24dp"
             android:text="Interval (seconds)"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:textSize="16sp" />
 
         <EditText
             android:id="@+id/etInterval"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:hint="45"
             android:inputType="number" />
 
@@ -41,7 +48,7 @@
             android:id="@+id/btnToggle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="24dp"
             android:text="Start Monitoring" />
 
         <TextView
