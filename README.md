@@ -8,6 +8,11 @@ Android app that detects walking/jogging via Activity Recognition Transition API
 
 (Direct APK from the latest GitHub Release. Rebuilt automatically on every push to main.)
 
+## Screenshots
+
+![Idle](screenshots/idle.png)
+![Monitoring](screenshots/monitoring.png)
+
 ## Features
 - Detects WALKING / RUNNING enter/exit
 - Custom announcements (one per line, cycles staggered)
