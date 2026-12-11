@@ -46,6 +46,7 @@ class ReminderService : Service(), TextToSpeech.OnInitListener {
     }
 
     private fun speakNext() {
+        if (announcements.isEmpty()) return
         val msg = announcements[index % announcements.size]
         tts.speak(msg, TextToSpeech.QUEUE_FLUSH, null, null)
         index++
@@ -58,8 +59,10 @@ class ReminderService : Service(), TextToSpeech.OnInitListener {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        intent?.getStringExtra("announcements")?.let {
-            announcements = it.lines().map { line -> line.trim() }.filter { it.isNotEmpty() }
+        intent?.getStringExtra("announcements")?.let { raw ->
+            announcements = raw.split("\n", "\r\n", "\r")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
             if (announcements.isEmpty()) announcements = listOf("Suck it in")
         }
         intent?.getIntExtra("interval", 45)?.let {
@@ -95,7 +98,7 @@ class ReminderService : Service(), TextToSpeech.OnInitListener {
         val mode = if (chimeUri != null) "Chime" else "TTS"
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Gut reminders active")
-            .setContentText("$mode every ${intervalMs / 1000}s")
+            .setContentText("$mode every ${intervalMs / 1000}s (${announcements.size} lines)")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setOngoing(true)
             .build()

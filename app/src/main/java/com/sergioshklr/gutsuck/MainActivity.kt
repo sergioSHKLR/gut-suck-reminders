@@ -84,8 +84,15 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    private fun getAnnouncementLines(): List<String> {
+        return etAnnouncements.text.toString()
+            .split("\n", "\r\n", "\r")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+    }
+
     private fun testPlay() {
-        val lines = etAnnouncements.text.toString().lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val lines = getAnnouncementLines()
         if (lines.isEmpty()) return
 
         val text = lines[testIndex % lines.size]
@@ -112,7 +119,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             btnToggle.text = "Stop Monitoring"
             tvStatus.text = "Status: Monitoring (starts on walk/run)"
             startService(Intent(this, ReminderService::class.java).apply {
-                putExtra("announcements", etAnnouncements.text.toString())
+                putExtra("announcements", getAnnouncementLines().joinToString("\n"))
                 putExtra("interval", etInterval.text.toString().toIntOrNull() ?: 45)
                 putExtra("chime_uri", chimeUri)
             })
