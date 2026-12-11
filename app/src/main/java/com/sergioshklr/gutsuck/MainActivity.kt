@@ -93,23 +93,19 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun testPlay() {
         val lines = getAnnouncementLines()
-        if (lines.isEmpty()) return
+        if (lines.isEmpty()) {
+            tvStatus.text = "No lines to play"
+            return
+        }
 
         val text = lines[testIndex % lines.size]
+        val lineNum = (testIndex % lines.size) + 1
         testIndex++
 
-        if (chimeUri != null) {
-            try {
-                MediaPlayer.create(this, Uri.parse(chimeUri)).apply {
-                    setOnCompletionListener { release() }
-                    start()
-                }
-            } catch (e: Exception) {
-                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, null)
-            }
-        } else {
-            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, null)
-        }
+        tvStatus.text = "Playing line $lineNum/$ {lines.size}: $text"
+
+        // Always speak the TTS line on Test so cycling is audible
+        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, null)
     }
 
     private fun toggleMonitoring() {
