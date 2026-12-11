@@ -5,6 +5,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
+import android.media.MediaPlayer
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -21,16 +23,32 @@ class ReminderService : Service(), TextToSpeech.OnInitListener {
     private var announcements = listOf("Suck it in")
     private var index = 0
     private var running = false
+    private var chimeUri: String? = null
 
     private val reminderRunnable = object : Runnable {
         override fun run() {
             if (running && announcements.isNotEmpty()) {
-                val msg = announcements[index % announcements.size]
-                tts.speak(msg, TextToSpeech.QUEUE_FLUSH, null, null)
-                index++
+                if (chimeUri != null) {
+                    try {
+                        MediaPlayer.create(this@ReminderService, Uri.parse(chimeUri)).apply {
+                            setOnCompletionListener { release() }
+                            start()
+                        }
+                    } catch (e: Exception) {
+                        speakNext()
+                    }
+                } else {
+                    speakNext()
+                }
                 handler.postDelayed(this, intervalMs)
             }
         }
+    }
+
+    private fun speakNext() {
+        val msg = announcements[index % announcements.size]
+        tts.speak(msg, TextToSpeech.QUEUE_FLUSH, null, null)
+        index++
     }
 
     override fun onCreate() {
@@ -47,6 +65,7 @@ class ReminderService : Service(), TextToSpeech.OnInitListener {
         intent?.getIntExtra("interval", 45)?.let {
             intervalMs = (it * 1000L).coerceAtLeast(5_000L)
         }
+        chimeUri = intent?.getStringExtra("chime_uri")
 
         startForeground(1, buildNotification())
         running = true
@@ -73,9 +92,10 @@ class ReminderService : Service(), TextToSpeech.OnInitListener {
     }
 
     private fun buildNotification(): Notification {
+        val mode = if (chimeUri != null) "Chime" else "TTS"
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Gut reminders active")
-            .setContentText("Speaking every ${intervalMs / 1000}s")
+            .setContentText("$mode every ${intervalMs / 1000}s")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setOngoing(true)
             .build()

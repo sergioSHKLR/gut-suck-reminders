@@ -4,7 +4,10 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.MediaPlayer
+import android.net.Uri
 import android.os.Bundle
+import android.speech.tts.TextToSpeech
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -16,21 +19,37 @@ import com.google.android.gms.location.ActivityTransition
 import com.google.android.gms.location.ActivityTransitionRequest
 import com.google.android.gms.location.DetectedActivity
 import android.app.PendingIntent
+import java.util.Locale
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private lateinit var etAnnouncements: EditText
     private lateinit var etInterval: EditText
     private lateinit var btnToggle: Button
+    private lateinit var btnTest: Button
+    private lateinit var btnPickChime: Button
     private lateinit var tvStatus: TextView
+    private lateinit var tvChime: TextView
 
     private val prefs by lazy { getSharedPreferences("settings", Context.MODE_PRIVATE) }
     private var monitoring = false
+    private var tts: TextToSpeech? = null
+    private var chimeUri: String? = null
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) registerTransitions()
+    }
+
+    private val pickAudio = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        uri?.let {
+            chimeUri = it.toString()
+            prefs.edit().putString("chime_uri", chimeUri).apply()
+            tvChime.text = "Custom chime selected"
+            // Take persistable permission
+            contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,12 +59,21 @@ class MainActivity : AppCompatActivity() {
         etAnnouncements = findViewById(R.id.etAnnouncements)
         etInterval = findViewById(R.id.etInterval)
         btnToggle = findViewById(R.id.btnToggle)
+        btnTest = findViewById(R.id.btnTest)
+        btnPickChime = findViewById(R.id.btnPickChime)
         tvStatus = findViewById(R.id.tvStatus)
+        tvChime = findViewById(R.id.tvChime)
 
         etAnnouncements.setText(prefs.getString("announcements", "Suck it in\nTighten your core"))
         etInterval.setText(prefs.getInt("interval", 45).toString())
+        chimeUri = prefs.getString("chime_uri", null)
+        tvChime.text = if (chimeUri != null) "Custom chime selected" else "Using TTS"
+
+        tts = TextToSpeech(this, this)
 
         btnToggle.setOnClickListener { toggleMonitoring() }
+        btnTest.setOnClickListener { testPlay() }
+        btnPickChime.setOnClickListener { pickAudio.launch("audio/*") }
 
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACTIVITY_RECOGNITION)
             != PackageManager.PERMISSION_GRANTED
@@ -53,6 +81,22 @@ class MainActivity : AppCompatActivity() {
             requestPermissionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
         } else {
             registerTransitions()
+        }
+    }
+
+    private fun testPlay() {
+        val text = etAnnouncements.text.toString().lines().firstOrNull { it.isNotBlank() } ?: "Suck it in"
+        if (chimeUri != null) {
+            try {
+                MediaPlayer.create(this, Uri.parse(chimeUri)).apply {
+                    setOnCompletionListener { release() }
+                    start()
+                }
+            } catch (e: Exception) {
+                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, null)
+            }
+        } else {
+            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, null)
         }
     }
 
@@ -65,6 +109,7 @@ class MainActivity : AppCompatActivity() {
             startService(Intent(this, ReminderService::class.java).apply {
                 putExtra("announcements", etAnnouncements.text.toString())
                 putExtra("interval", etInterval.text.toString().toIntOrNull() ?: 45)
+                putExtra("chime_uri", chimeUri)
             })
         } else {
             btnToggle.text = "Start Monitoring"
@@ -91,5 +136,16 @@ class MainActivity : AppCompatActivity() {
         val intent = Intent(this, ActivityTransitionReceiver::class.java)
         val pendingIntent = PendingIntent.getBroadcast(this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
         ActivityRecognition.getClient(this).requestActivityTransitionUpdates(request, pendingIntent)
+    }
+
+    override fun onInit(status: Int) {
+        if (status == TextToSpeech.SUCCESS) {
+            tts?.language = Locale.US
+        }
+    }
+
+    override fun onDestroy() {
+        tts?.shutdown()
+        super.onDestroy()
     }
 }
